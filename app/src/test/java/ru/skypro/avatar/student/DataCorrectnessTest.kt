@@ -44,7 +44,10 @@ class DataCorrectnessTest {
         val rating = BrsRatingDto(currentTotal = BrsTotalDto(earned = 0.0, available = 0.0), disciplinary_points = BrsDisciplinaryDto())
         assertNull(BrsResponseDto(rating, "unavailable").toBrsSummary())
         assertNotNull(BrsResponseDto(rating, "available").toBrsSummary())
-        assertTrue(runCatching { BrsResponseDto(BrsRatingDto()).toBrsSummary() }.isFailure)
+        val partial = BrsResponseDto(BrsRatingDto(), "available").toBrsSummary()!!
+        assertEquals(0.0, partial.totalEarned, 0.0)
+        assertNull(partial.totalAvailable)
+        assertNull(partial.percent)
     }
 
     @Test fun headerBarMatchesEarnedOverAvailable() {

@@ -8,7 +8,9 @@ import java.io.IOException
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.SerializationException
@@ -76,8 +78,22 @@ suspend inline fun <reified T> HttpClient.getDecoded(
     url: String,
     tag: String,
     what: String,
+    retryWithoutBearerOn400: Boolean = false,
     crossinline configure: HttpRequestBuilder.() -> Unit = {},
-): T = retryApi(tag, what) { get(url) { configure() }.decodeOrThrow<T>(tag, what) }
+): T = try {
+    retryApi(tag, what) { get(url) { configure() }.decodeOrThrow<T>(tag, what) }
+} catch (e: ApiException.Http) {
+    if (!retryWithoutBearerOn400 || e.httpCode != 400) throw e
+    AppLog.w(tag, "$what http=400, повтор без Bearer и Origin")
+    retryApi(tag, "$what без Bearer") {
+        get(url) {
+            attributes.put(SkipBearerKey, true)
+            headers.remove(HttpHeaders.Origin)
+            header(HttpHeaders.Accept, "application/json, text/plain, */*")
+            configure()
+        }.decodeOrThrow<T>(tag, what)
+    }
+}
 
 private const val RETRY_DELAY_MS = 1_000L
 

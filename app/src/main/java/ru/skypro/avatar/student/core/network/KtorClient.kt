@@ -21,6 +21,10 @@ import ru.skypro.avatar.student.BuildConfig
 import ru.skypro.avatar.student.core.session.SessionLease
 import ru.skypro.avatar.student.core.session.SessionLeaseKey
 import io.ktor.client.plugins.api.createClientPlugin
+import io.ktor.util.AttributeKey
+
+/** Повтор запроса без Authorization: платформа иногда отвечает 400 на Bearer при активных cookie. */
+val SkipBearerKey = AttributeKey<Boolean>("SkipBearer")
 
 internal val AccountUnauthorized = createClientPlugin("AccountUnauthorized", ::AccountUnauthorizedConfig) {
     val lease = pluginConfig.lease
@@ -39,6 +43,10 @@ internal class TokenBearerConfig {
     var cookiesStorage: CookiesStorage? = null
 }
 
+/** Платформа кладёт в token_global и служебные значения вроде "fake" — их нельзя подставлять в Bearer. */
+internal fun isJwtLike(token: String): Boolean =
+    token.count { it == '.' } == 2 && token.split('.').all { it.isNotBlank() }
+
 internal val SkyengTokenBearer = createClientPlugin("SkyengTokenBearer", ::TokenBearerConfig) {
     val storage = pluginConfig.cookiesStorage
     onRequest { request, _ ->
@@ -50,9 +58,12 @@ internal val SkyengTokenBearer = createClientPlugin("SkyengTokenBearer", ::Token
         }
         val needsBearer = builtUrl != null && (host == "edu-avatar.skyeng.ru" ||
             (host == "id.skyeng.ru" && builtUrl.encodedPath.startsWith("/user-api/")))
-        if (needsBearer && storage != null && !request.headers.contains(HttpHeaders.Authorization)) {
+        if (needsBearer && storage != null &&
+            request.attributes.getOrNull(SkipBearerKey) != true &&
+            !request.headers.contains(HttpHeaders.Authorization)
+        ) {
             val token = storage.get(builtUrl!!).firstOrNull { it.name == "token_global" }?.value
-            if (!token.isNullOrBlank()) {
+            if (!token.isNullOrBlank() && isJwtLike(token)) {
                 request.headers.append(HttpHeaders.Authorization, "Bearer $token")
             }
         }

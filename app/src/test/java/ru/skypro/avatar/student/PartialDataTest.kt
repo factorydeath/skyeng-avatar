@@ -115,7 +115,9 @@ class PartialDataTest {
         val emptyTotal = ApiJson.decodeFromString<BrsResponseDto>(
             """{"availability":"available","rating":{"currentTotal":{},"disciplinary_points":{"current":0,"initial":0}}}""",
         )
-        assertTrue(runCatching { emptyTotal.toBrsSummary() }.exceptionOrNull() is ApiException.Parse)
+        val emptySummary = emptyTotal.toBrsSummary()!!
+        assertEquals(0.0, emptySummary.totalEarned, 0.0)
+        assertNull(emptySummary.totalAvailable)
         val noAvailable = ApiJson.decodeFromString<BrsResponseDto>(
             """{"availability":"available","rating":{"currentTotal":{"earned":42},"disciplinary_points":{"current":0,"initial":0}}}""",
         ).toBrsSummary()!!

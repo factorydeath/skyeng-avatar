@@ -26,7 +26,12 @@ class KtorSubjectsRepository(private val client: HttpClient) : SubjectsRepositor
     override fun subjects(): Flow<List<Subject>> = flow {
         AppLog.d(AppLog.SUBJECTS, "subjects start")
         try {
-            val dto: SubjectsResponseDto = client.getDecoded(ApiEndpoints.SUBJECTS, AppLog.SUBJECTS, "subjects")
+            val dto: SubjectsResponseDto = client.getDecoded(
+                ApiEndpoints.SUBJECTS,
+                AppLog.SUBJECTS,
+                "subjects",
+                retryWithoutBearerOn400 = true,
+            )
             val list = dto.subjects ?: throw ApiException.Parse(IllegalArgumentException("subjects missing"))
             AppLog.i(AppLog.SUBJECTS, "subjects ok n=${list.size}")
             emit(list.map { it.toDomain() })

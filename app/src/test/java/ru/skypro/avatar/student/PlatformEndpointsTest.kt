@@ -5,16 +5,21 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.cookies.CookiesStorage
 import io.ktor.client.plugins.cookies.HttpCookies
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
+import io.ktor.http.ContentType
 import io.ktor.http.Cookie
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
+import io.ktor.http.headersOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import io.ktor.serialization.kotlinx.json.json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.skypro.avatar.student.core.network.ApiJson
@@ -137,7 +142,7 @@ class PlatformEndpointsTest {
     fun bearerPluginAddsTokenGlobalForPlatformRequests() = runTest(dispatcher) {
         var authHeader: String? = null
         val storage = object : CookiesStorage {
-            override suspend fun get(requestUrl: Url): List<Cookie> = listOf(Cookie("token_global", "jwt-123"))
+            override suspend fun get(requestUrl: Url): List<Cookie> = listOf(Cookie("token_global", "header.payload.signature"))
             override suspend fun addCookie(requestUrl: Url, cookie: Cookie) = Unit
             override fun close() = Unit
         }
@@ -154,10 +159,69 @@ class PlatformEndpointsTest {
         }
         client.use {
             it.get("https://edu-avatar.skyeng.ru/api/v1/college-student-cabinet/student-config")
-            assertEquals("Bearer jwt-123", authHeader)
+            assertEquals("Bearer header.payload.signature", authHeader)
             authHeader = null
             it.get("https://example.org/test")
             assertEquals(null, authHeader)
+        }
+    }
+
+    @Test
+    fun bearerPluginIgnoresServiceTokenStub() = runTest(dispatcher) {
+        var authHeader: String? = null
+        val storage = object : CookiesStorage {
+            override suspend fun get(requestUrl: Url): List<Cookie> = listOf(Cookie("token_global", "fake"))
+            override suspend fun addCookie(requestUrl: Url, cookie: Cookie) = Unit
+            override fun close() = Unit
+        }
+        val client = HttpClient(MockEngine) {
+            engine {
+                dispatcher = this@PlatformEndpointsTest.dispatcher
+                addHandler { req ->
+                    authHeader = req.headers[HttpHeaders.Authorization]
+                    respond("{}", HttpStatusCode.OK)
+                }
+            }
+            install(HttpCookies) { this.storage = storage }
+            install(SkyengTokenBearer) { cookiesStorage = storage }
+        }
+        client.use {
+            it.get("https://edu-avatar.skyeng.ru/api/v1/college-student-cabinet/student-config")
+            assertNull(authHeader)
+        }
+    }
+
+    @Test
+    fun subjectsRetryWithoutBearerOnBadRequest() = runTest(dispatcher) {
+        val authHeaders = mutableListOf<String?>()
+        val storage = object : CookiesStorage {
+            override suspend fun get(requestUrl: Url): List<Cookie> =
+                listOf(Cookie("token_global", "header.payload.signature"))
+            override suspend fun addCookie(requestUrl: Url, cookie: Cookie) = Unit
+            override fun close() = Unit
+        }
+        val jsonHeaders = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+        val client = HttpClient(MockEngine) {
+            engine {
+                dispatcher = this@PlatformEndpointsTest.dispatcher
+                addHandler { req ->
+                    authHeaders += req.headers[HttpHeaders.Authorization]
+                    if (req.headers.contains(HttpHeaders.Authorization)) {
+                        respond("""{"error":"bad bearer"}""", HttpStatusCode.BadRequest, jsonHeaders)
+                    } else {
+                        respond("""{"subjects":[]}""", HttpStatusCode.OK, jsonHeaders)
+                    }
+                }
+            }
+            install(ContentNegotiation) { json(ApiJson) }
+            install(HttpCookies) { this.storage = storage }
+            install(SkyengTokenBearer) { cookiesStorage = storage }
+        }
+        client.use {
+            assertTrue(KtorSubjectsRepository(it).subjects().first().isEmpty())
+            assertEquals(2, authHeaders.size)
+            assertEquals("Bearer header.payload.signature", authHeaders[0])
+            assertNull(authHeaders[1])
         }
     }
 }
