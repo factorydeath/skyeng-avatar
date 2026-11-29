@@ -37,12 +37,15 @@ fun isLessonDebt(
 ): Boolean {
     if (type == "webinar") return false
     if ((title ?: "").contains("диагностическ", ignoreCase = true)) return false
-    if (status == "completed" || passed == true || completedAt != null) return false
+    if (status == "completed" || passed == true) return false
     if (type == "webinar" && (attended == true || watchedRecordCredited == true)) return false
-    if (deadlineAt == null) return false
-    return try {
-        deadlineAt.take(10) < nowIso.take(10)
-    } catch (e: Exception) {
-        false
-    }
+    // Пустая completedAt — завершения нет; непустая, но нераспознанная — статус неизвестен, долг не утверждаем.
+    if (!completedAt.isNullOrBlank()) return false
+    // Долг только при распознанных датах: пустой или неверный дедлайн не превращается в факт долга.
+    val deadline = isoDate(deadlineAt) ?: return false
+    val now = isoDate(nowIso) ?: return false
+    return deadline < now
 }
+
+private fun isoDate(value: String?): java.time.LocalDate? =
+    value?.trim()?.takeIf { it.length >= 10 }?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() }

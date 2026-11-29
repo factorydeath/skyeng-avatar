@@ -82,6 +82,8 @@ import ru.skypro.avatar.student.ui.myday.MyDayContent
 import ru.skypro.avatar.student.ui.preview.previewSlots
 import ru.skypro.avatar.student.ui.preview.previewSubjects
 import ru.skypro.avatar.student.ui.state.UiState
+import ru.skypro.avatar.student.ui.components.StaleDataBanner
+import ru.skypro.avatar.student.data.schedule.chronological
 import ru.skypro.avatar.student.ui.theme.AppTheme
 import ru.skypro.avatar.student.ui.theme.subjectColor
 
@@ -234,10 +236,15 @@ private fun TimeCapsule(time: String) {
     }
 }
 
+/** Доля пройденных уроков; null — неизвестна (нет данных или знаменатель 0), не 0%. */
+internal fun subjectProgress(done: Int?, total: Int?): Float? =
+    if (done == null || total == null || total <= 0) null else (done.toFloat() / total).coerceIn(0f, 1f)
+
 @Composable
 fun SubjectCard(subject: Subject, onClick: () -> Unit = {}) {
     val accent = subjectColor(subject.code)
-    val progress = if (subject.lessonsTotal > 0) subject.lessonsDone.toFloat() / subject.lessonsTotal else 0f
+    val fraction = subjectProgress(subject.lessonsDone, subject.lessonsTotal)
+    val progress = fraction ?: 0f
     val name = subjectTitle(subject.code)
     Card(
         onClick = onClick,
@@ -249,11 +256,12 @@ fun SubjectCard(subject: Subject, onClick: () -> Unit = {}) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${subject.lessonsDone} из ${subject.lessonsTotal} уроков",
+                    if (subject.lessonsDone != null && subject.lessonsTotal != null) "${subject.lessonsDone} из ${subject.lessonsTotal} уроков"
+                    else "Прогресс уроков недоступен",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (subject.debts > 0) StatusChip("Долги: ${subject.debts}", MaterialTheme.colorScheme.error)
+                if ((subject.debts ?: 0) > 0) StatusChip("Долги: ${subject.debts}", MaterialTheme.colorScheme.error)
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp)) {
                 CircularProgressIndicator(
@@ -269,7 +277,7 @@ fun SubjectCard(subject: Subject, onClick: () -> Unit = {}) {
                     strokeWidth = 5.dp,
                 )
                 Text(
-                    "${(progress * 100).toInt()}%",
+                    fraction?.let { "${(it * 100).toInt()}%" } ?: "—",
                     style = MaterialTheme.typography.labelSmall,
                     color = accent,
                 )
@@ -322,6 +330,7 @@ fun MyDayScreen(
         is UiState.Content -> {
             val data = state.data
             LazyColumn {
+                state.refreshError?.let { message -> item { StaleDataBanner(message, onRetry) } }
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -334,7 +343,7 @@ fun MyDayScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
-                            val first = data.slots.minByOrNull { it.startsAtIso }
+                            val first = data.slots.chronological().firstOrNull()
                             Text(
                                 if (data.slots.isEmpty()) "На сегодня занятий нет — отдыхай"
                                 else "Сегодня ${data.slots.size} ${plural(data.slots.size, "занятие", "занятия", "занятий")}" +
@@ -417,8 +426,11 @@ fun ScheduleScreen(
         is UiState.Content -> {
             val days = state.data.days
             if (days.isEmpty()) {
-                ScreenTitle("Расписание")
-                EmptyBlock("Нет занятий на неделе")
+                Column {
+                    ScreenTitle("Расписание")
+                    state.refreshError?.let { StaleDataBanner(it, onRetry) }
+                    EmptyBlock("Нет занятий на неделе")
+                }
                 return
             }
             val zone = runCatching { java.time.ZoneId.of(state.data.timeZone) }.getOrDefault(java.time.ZoneId.systemDefault())
@@ -428,6 +440,7 @@ fun ScheduleScreen(
             }
             LazyColumn {
                 item { ScreenTitle("Расписание") }
+                state.refreshError?.let { message -> item { StaleDataBanner(message, onRetry) } }
                 item {
                     LazyRow(modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp)) {
                         items(days.size) { i ->
@@ -460,7 +473,9 @@ fun ScheduleScreen(
                     ) { day ->
                         val displayedDay = days.getOrNull(day) ?: return@AnimatedContent
                         val slots = displayedDay.slots
-                        if (slots.isEmpty()) {
+                        if (!displayedDay.slotsKnown) {
+                            EmptyBlock("Нет данных о занятиях в этот день")
+                        } else if (slots.isEmpty()) {
                             if (isSaturday(displayedDay.date)) WeekendBlock()
                             else EmptyBlock("В этот день занятий нет")
                         } else {
@@ -580,6 +595,12 @@ private fun ProfileStat(value: String, label: String, modifier: Modifier = Modif
     }
 }
 
+/** Неизвестное значение — «—», действительный ноль — «0». */
+internal fun countValue(value: Int?): String = value?.toString() ?: "—"
+
+internal fun lessonsValue(completed: Int?, total: Int?): String =
+    if (completed == null || total == null) "—" else "$completed/$total"
+
 @Composable
 fun ProfileScreen(
     state: UiState<ProfileContent> = UiState.Loading,
@@ -612,7 +633,8 @@ fun ProfileScreen(
             is UiState.Error -> item { ErrorBlock(state.message, onRetry) }
             is UiState.Content -> {
                 val s = state.data.summary
-                item {
+                state.data.summaryError?.let { message -> item { ErrorBlock(message, onRetry) } }
+                if (s != null) item {
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(16.dp)
                             .clip(RoundedCornerShape(24.dp))
@@ -631,23 +653,29 @@ fun ProfileScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             ProfileStat(
-                                value = "${s.lessons?.completed ?: 0}/${s.lessons?.total ?: 0}",
+                                value = lessonsValue(s.lessons?.completed, s.lessons?.total),
                                 label = "Уроков",
                                 modifier = Modifier.weight(1f),
                             )
                             ProfileStat(
-                                value = "${s.subjects}",
+                                value = countValue(s.subjects),
                                 label = "Предметов",
                                 modifier = Modifier.weight(1f),
                             )
                             ProfileStat(
-                                value = "${s.debts}",
+                                value = countValue(s.debts),
                                 label = "Долги",
-                                alert = s.debts > 0,
+                                alert = (s.debts ?: 0) > 0,
                                 modifier = Modifier.weight(1f),
                             )
                         }
                     }
+                }
+                state.data.questionnaireError?.let { message ->
+                    item { Text(message, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                }
+                state.data.linksError?.let { message ->
+                    item { Text(message, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
                 }
                 if (state.data.interests.isNotEmpty()) {
                     item { SectionHeader("Интересы") }

@@ -5,8 +5,8 @@ import ru.skypro.avatar.student.domain.subjects.Subject
 
 fun SubjectDto.toDomain(): Subject = Subject(
     code = subjectCode,
-    lessonsDone = lessonProgress?.completed ?: 0,
-    lessonsTotal = lessonProgress?.total ?: 0,
-    debts = debts?.count ?: 0,
+    lessonsDone = lessonProgress?.completed,
+    lessonsTotal = lessonProgress?.total,
+    debts = debts?.count,
     blocked = isBlocked,
 )

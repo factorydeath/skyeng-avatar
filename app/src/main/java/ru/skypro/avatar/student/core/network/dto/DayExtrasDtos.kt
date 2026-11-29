@@ -7,10 +7,12 @@ data class DebtOpenTargetDto(val type: String = "", val url: String = "")
 
 @Serializable
 data class BrsTotalDto(
-    val earned: Double = 0.0,
-    val available: Double = 0.0,
+    /** null — поле не пришло: это не «0 баллов». */
+    val earned: Double? = null,
+    val available: Double? = null,
     val planned: Double = 0.0,
-    val percent: Int = 0,
+    /** null — процент не пришёл: показывать «—», а не 0%. */
+    val percent: Int? = null,
 )
 
 @Serializable
@@ -52,14 +54,15 @@ data class BrsRatingDto(
 data class BrsResponseDto(val rating: BrsRatingDto? = null, val availability: String? = null)
 
 @Serializable
-data class LessonsSummaryDto(val completed: Int = 0, val total: Int = 0)
+data class LessonsSummaryDto(val completed: Int? = null, val total: Int? = null)
 
+/** Все счётчики nullable: отсутствующее значение показывается как «—», а не как действительный ноль. */
 @Serializable
 data class AcademicSummaryDto(
-    val averageGrade: Double = 0.0,
-    val debts: Int = 0,
+    val averageGrade: Double? = null,
+    val debts: Int? = null,
     val lessons: LessonsSummaryDto? = null,
-    val subjects: Int = 0,
+    val subjects: Int? = null,
 )
 
 @Serializable

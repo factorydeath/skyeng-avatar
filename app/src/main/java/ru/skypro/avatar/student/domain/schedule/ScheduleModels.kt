@@ -26,6 +26,8 @@ data class DaySchedule(
     val date: String,
     val slots: List<Slot>,
     val timeZone: String = "",
+    /** false — сервер не прислал список занятий этого дня: показывать «нет данных», а не «занятий нет». */
+    val slotsKnown: Boolean = true,
 )
 
 data class WeekSchedule(

@@ -3,8 +3,10 @@ package ru.skypro.avatar.student.domain.day
 data class BrsSummary(
     val totalEarned: Double,
     val totalPlanned: Double,
-    val totalAvailable: Double = 0.0,
-    val percent: Int,
+    /** null — сервер не прислал «доступно»: показывать «—». */
+    val totalAvailable: Double? = null,
+    /** null — сервер не прислал процент. */
+    val percent: Int?,
     val academicEarned: Double,
     val academicPlanned: Double,
     val disciplinaryCurrent: Int,

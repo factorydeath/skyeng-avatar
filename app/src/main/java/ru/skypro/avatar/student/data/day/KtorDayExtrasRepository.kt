@@ -33,10 +33,11 @@ internal fun BrsResponseDto.toBrsSummary(): BrsSummary? {
     if (availability != null && availability != "available") return null
     val r = rating ?: return null
     val total = r.currentTotal ?: throw ru.skypro.avatar.student.core.network.ApiException.Parse(IllegalArgumentException("Missing BRS total"))
+    val earned = total.earned ?: throw ru.skypro.avatar.student.core.network.ApiException.Parse(IllegalArgumentException("Missing BRS earned"))
     val disciplinary = r.disciplinary_points
         ?: throw ru.skypro.avatar.student.core.network.ApiException.Parse(IllegalArgumentException("Missing BRS disciplinary points"))
     return BrsSummary(
-        totalEarned = total.earned, totalPlanned = total.planned, totalAvailable = total.available, percent = total.percent,
+        totalEarned = earned, totalPlanned = total.planned, totalAvailable = total.available, percent = total.percent,
         academicEarned = r.earned, academicPlanned = r.planned,
         disciplinaryCurrent = disciplinary.current, disciplinaryInitial = disciplinary.initial,
         contribution = r.contribution_points,

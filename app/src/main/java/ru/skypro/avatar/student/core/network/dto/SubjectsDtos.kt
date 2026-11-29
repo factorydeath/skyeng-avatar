@@ -6,10 +6,10 @@ import kotlinx.serialization.Serializable
 data class GradeDto(val value: Double? = null, val level: String = "")
 
 @Serializable
-data class ProgressDto(val completed: Int = 0, val total: Int = 0)
+data class ProgressDto(val completed: Int? = null, val total: Int? = null)
 
 @Serializable
-data class SubjectDebtsDto(val count: Int = 0, val rating: String = "")
+data class SubjectDebtsDto(val count: Int? = null, val rating: String = "")
 
 @Serializable
 data class SubjectDto(
@@ -26,4 +26,7 @@ data class SubjectDto(
 )
 
 @Serializable
-data class SubjectsResponseDto(val subjects: List<SubjectDto> = emptyList())
+data class SubjectsResponseDto(
+    /** null — поле отсутствует/null: список не получен (в отличие от валидного []). */
+    val subjects: List<SubjectDto>? = null,
+)

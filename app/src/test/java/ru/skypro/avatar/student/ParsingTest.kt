@@ -26,7 +26,7 @@ class ParsingTest {
     fun subjectsParse() {
         val raw = """{"subjects":[{"subjectCode":"math","lessonProgress":{"completed":4,"total":10},"debts":{"count":3,"rating":"normal"},"isBlocked":false}]}"""
         val dto = json.decodeFromString<SubjectsResponseDto>(raw)
-        val s = dto.subjects.map { it.toDomain() }.first()
+        val s = dto.subjects!!.map { it.toDomain() }.first()
         assertEquals("math", s.code)
         assertEquals(3, s.debts)
     }

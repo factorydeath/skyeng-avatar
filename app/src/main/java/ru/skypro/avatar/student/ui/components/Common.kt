@@ -11,6 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,23 @@ fun ErrorBlock(message: String, onRetry: () -> Unit) {
         Text("Что-то пошло не так", style = MaterialTheme.typography.titleMedium)
         Text(message, style = MaterialTheme.typography.bodySmall)
         Button(onClick = onRetry) { Text("Повторить") }
+    }
+}
+
+/** Предупреждение поверх последних полученных данных, когда их обновление не удалось. */
+@Composable
+fun StaleDataBanner(message: String, onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            "Показаны последние полученные данные — они могли устареть",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Text(message, style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = onRetry) { Text("Обновить") }
     }
 }
 
