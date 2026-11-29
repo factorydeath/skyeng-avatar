@@ -14,6 +14,7 @@ import io.ktor.client.request.accept
 import io.ktor.client.request.header
 import io.ktor.client.statement.request
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import ru.skypro.avatar.student.BuildConfig
@@ -34,6 +35,30 @@ internal class AccountUnauthorizedConfig {
     var lease: SessionLease? = null
 }
 
+internal class TokenBearerConfig {
+    var cookiesStorage: CookiesStorage? = null
+}
+
+internal val SkyengTokenBearer = createClientPlugin("SkyengTokenBearer", ::TokenBearerConfig) {
+    val storage = pluginConfig.cookiesStorage
+    onRequest { request, _ ->
+        val host = request.url.host.lowercase()
+        val builtUrl = if (storage != null && (host == "edu-avatar.skyeng.ru" || host == "id.skyeng.ru")) {
+            request.url.build()
+        } else {
+            null
+        }
+        val needsBearer = builtUrl != null && (host == "edu-avatar.skyeng.ru" ||
+            (host == "id.skyeng.ru" && builtUrl.encodedPath.startsWith("/user-api/")))
+        if (needsBearer && storage != null && !request.headers.contains(HttpHeaders.Authorization)) {
+            val token = storage.get(builtUrl!!).firstOrNull { it.name == "token_global" }?.value
+            if (!token.isNullOrBlank()) {
+                request.headers.append(HttpHeaders.Authorization, "Bearer $token")
+            }
+        }
+    }
+}
+
 fun createHttpClient(cookiesStorage: CookiesStorage? = null, lease: SessionLease? = null): HttpClient = HttpClient(OkHttp) {
     install(AccountUnauthorized) { this.lease = lease }
     install(ContentNegotiation) {
@@ -41,6 +66,9 @@ fun createHttpClient(cookiesStorage: CookiesStorage? = null, lease: SessionLease
     }
     install(HttpCookies) {
         if (cookiesStorage != null) storage = cookiesStorage
+    }
+    if (cookiesStorage != null) {
+        install(SkyengTokenBearer) { this.cookiesStorage = cookiesStorage }
     }
     install(DefaultRequest) {
         accept(ContentType.Application.Json)

@@ -32,7 +32,14 @@ data class SlotWebinarDto(
 @Serializable
 data class SlotTestDto(
     val joinUrl: String? = null,
+    val resultsUrl: String? = null,
     val phase: String? = null,
+)
+
+@Serializable
+data class SlotBindingDto(
+    val source: String = "",
+    val url: String? = null,
 )
 
 @Serializable
@@ -59,6 +66,7 @@ data class SlotDto(
     val endsAt: String = "",
     val subjectPage: SubjectPageDto? = null,
     val context: SlotContextDto? = null,
+    val bindings: List<SlotBindingDto> = emptyList(),
 )
 
 @Serializable

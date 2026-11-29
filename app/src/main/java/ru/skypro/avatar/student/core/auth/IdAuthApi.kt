@@ -4,8 +4,11 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.http.parameters
 import ru.skypro.avatar.student.core.logging.AppLog
 import ru.skypro.avatar.student.core.network.ApiEndpoints
@@ -41,7 +44,10 @@ class IdAuthApi(private val client: HttpClient) {
     }
 
     suspend fun checkSession(): Boolean {
-        val jwt = client.post(ApiEndpoints.AUTH_JWT)
+        val jwt = client.post(ApiEndpoints.AUTH_JWT) {
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+        }
         AppLog.d(AppLog.AUTH, "jwt status=${jwt.status}")
         return jwt.status == HttpStatusCode.OK
     }

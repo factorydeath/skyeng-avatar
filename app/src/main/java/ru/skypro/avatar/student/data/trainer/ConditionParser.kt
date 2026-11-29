@@ -4,6 +4,7 @@ import ru.skypro.avatar.student.domain.trainer.ConditionPart
 
 private val mathRegex = Regex("<vim-math>(.*?)</vim-math>", RegexOption.DOT_MATCHES_ALL)
 private val imageRegex = Regex("<img[^>]*?src=\"([^\"]+)\"[^>]*>", RegexOption.IGNORE_CASE)
+private val vimImageRegex = Regex("<vim-image[^>]*?resource-id=\"([^\"]+)\"[^>]*>", RegexOption.IGNORE_CASE)
 private val blockEnd = Regex("(?i)</p>|<br\\s*/?>|</h\\d>")
 private val tagRegex = Regex("<[^>]+>")
 private val spaceRegex = Regex("[ \\t\\r\\u00A0]+")
@@ -19,14 +20,16 @@ private val entities = mapOf(
 fun parseCondition(html: String): List<ConditionPart> {
     val parts = mutableListOf<ConditionPart>()
     var last = 0
-    val tokens = Regex("${mathRegex.pattern}|${imageRegex.pattern}", RegexOption.DOT_MATCHES_ALL)
+    val tokens = Regex("${mathRegex.pattern}|${imageRegex.pattern}|${vimImageRegex.pattern}", RegexOption.DOT_MATCHES_ALL)
     tokens.findAll(html).forEach { m ->
         addText(parts, html.substring(last, m.range.first))
         val math = m.groups[1]
         val image = m.groups[2]
+        val vimImage = m.groups[3]
         when {
             math != null -> parts += ConditionPart.Formula(math.value.trim())
             image != null -> parts += ConditionPart.Image(image.value.trim())
+            vimImage != null -> parts += ConditionPart.Image("vim-image://${vimImage.value.trim()}")
         }
         last = m.range.last + 1
     }

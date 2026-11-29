@@ -99,8 +99,16 @@ private val subjectNames = mapOf(
     "chemistry" to "Химия",
     "biology" to "Биология",
     "basics_of_security" to "Основы безопасности",
+    "homeschool" to "Основы безопасности",
+    "history" to "История",
+    "literature" to "Литература",
+    "social_studies" to "Обществознание",
+    "informatics" to "Информатика",
     "english" to "Английский язык",
+    "english_in_profession" to "Английский в профессии",
     "math" to "Математика",
+    "python" to "Python",
+    "accreditation" to "Аккредитация",
 )
 
 fun subjectTitle(code: String): String = subjectNames[code] ?: code
@@ -692,17 +700,32 @@ fun ProfileScreen(
                         }
                     }
                 }
-                state.data.personalRouteUrl?.takeIf { it.isNotEmpty() }?.let { url ->
+                val routeUrl = state.data.personalRouteUrl?.takeIf { it.isNotEmpty() }
+                if (routeUrl != null || state.data.links.isNotEmpty()) {
                     item { SectionHeader("Полезные ссылки") }
-                    item {
+                    if (routeUrl != null) {
+                        item {
+                            Card(
+                                onClick = { onOpenUrl(routeUrl) },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            ) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text(state.data.personalRouteTitle ?: "Персональный маршрут", style = MaterialTheme.typography.titleSmall)
+                                    Text(routeUrl, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    items(state.data.links) { link ->
                         Card(
-                            onClick = { onOpenUrl(url) },
+                            onClick = { onOpenUrl(link.url) },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text(state.data.personalRouteTitle ?: "Персональный маршрут", style = MaterialTheme.typography.titleSmall)
-                                Text(url, style = MaterialTheme.typography.bodySmall)
+                                Text(link.title.ifBlank { "Ссылка" }, style = MaterialTheme.typography.titleSmall)
+                                Text(link.url, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }

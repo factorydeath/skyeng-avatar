@@ -19,8 +19,8 @@ android {
         applicationId = "ru.skypro.avatar.student"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.0.5"
+        versionCode = 7
+        versionName = "1.0.6"
         buildConfigField(
             "String", "UPDATE_VERSION_URL",
             "\"https://raw.githubusercontent.com/factorydeath/skyeng-avatar/main/version.txt\"",

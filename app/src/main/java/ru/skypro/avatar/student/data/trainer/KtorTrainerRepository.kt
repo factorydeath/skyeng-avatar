@@ -1,20 +1,26 @@
 package ru.skypro.avatar.student.data.trainer
 
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.contentLength
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import ru.skypro.avatar.student.core.logging.AppLog
 import ru.skypro.avatar.student.core.network.ApiEndpoints
@@ -110,8 +116,13 @@ class KtorTrainerRepository(private val client: HttpClient) {
     }
 
     suspend fun image(url: String): ByteArray? = try {
+        val targetUrl = if (url.startsWith(VIM_IMAGE_PREFIX)) {
+            resolveVimImageUrl(url.removePrefix(VIM_IMAGE_PREFIX)) ?: return null
+        } else {
+            ApiEndpoints.absolute(url)
+        }
         retryApi(AppLog.TRAINER, "image") {
-            client.prepareGet(ApiEndpoints.absolute(url)).execute { response ->
+            client.prepareGet(targetUrl).execute { response ->
                 if (!response.status.isSuccess()) throw ApiException.Http(response.status.value)
                 readImageBytes(response.bodyAsChannel(), response.contentLength())
             }
@@ -121,6 +132,18 @@ class KtorTrainerRepository(private val client: HttpClient) {
     } catch (e: Exception) {
         AppLog.w(AppLog.TRAINER, "image load failed", e)
         null
+    }
+
+    private suspend fun resolveVimImageUrl(resourceId: String): String? {
+        if (resourceId.isBlank()) return null
+        val encodedIds = encryptVimImageIds(resourceId)
+        val items: List<ContentImageDto> = retryApi(AppLog.TRAINER, "vim-image") {
+            client.get(ApiEndpoints.CONTENT_IMAGE) {
+                parameter("ids", encodedIds)
+                parameter("isRetina", 0)
+            }.decodeOrThrow(AppLog.TRAINER, "vim-image")
+        }
+        return items.firstOrNull()?.link?.takeIf { it.isNotBlank() }
     }
 
     suspend fun submit(taskId: String, answer: String): Long {
@@ -148,11 +171,24 @@ class KtorTrainerRepository(private val client: HttpClient) {
         return TrainerVerdict.Processing(submissionId)
     }
 
+    @Serializable
+    private data class ContentImageDto(val link: String = "")
+
     private companion object {
         const val MAX_POLLS = 15
         const val POLL_DELAY_MS = 1_000L
         val JSON = Json { ignoreUnknownKeys = true; coerceInputValues = true }
         const val SKIP_REASON = "skipConfirmed"
         const val SKIP_REQUIRED_REASON = "skipConfirmationRequired"
+        const val VIM_IMAGE_PREFIX = "vim-image://"
+        val IMAGE_KEY = "A2B5EE3A4B73F8FCDA27FA32DA4EDBC8".toByteArray(Charsets.UTF_8)
+        val IMAGE_IV = "xnMcr9WXXaSnzyph".toByteArray(Charsets.UTF_8)
+
+        fun encryptVimImageIds(resourceId: String): String {
+            val payload = JSON.encodeToString(resourceId).toByteArray(Charsets.UTF_8)
+            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(IMAGE_KEY, "AES"), IvParameterSpec(IMAGE_IV))
+            return Base64.getEncoder().encodeToString(cipher.doFinal(payload))
+        }
     }
 }

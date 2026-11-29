@@ -6,5 +6,5 @@ import ru.skypro.avatar.student.domain.subjects.Subject
 
 interface SubjectsRepository {
     fun subjects(): Flow<List<Subject>>
-    fun detailSections(subjectEnum: String): Flow<List<DetailSection>>
+    fun detailSections(subjectEnum: String, routeName: String? = null): Flow<List<DetailSection>>
 }

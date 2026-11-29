@@ -223,19 +223,20 @@ fun AppNav(
             }
             composable(Routes.SUBJECT_DETAIL) { entry ->
                 val code = entry.arguments?.getString("code") ?: ""
+                val routeName = (subjectsState as? UiState.Content)?.data?.firstOrNull { it.code == code }?.routeName
                 val detailVm: SubjectDetailViewModel = viewModel(factory = object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
                     override fun <T : ViewModel> create(modelClass: Class<T>): T =
                         SubjectDetailViewModel(KtorSubjectsRepository(client)) as T
                 })
                 val detailState by detailVm.detail.collectAsState()
-                LaunchedEffect(code, entry) {
-                    entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { detailVm.load(code) }
+                LaunchedEffect(code, routeName, entry) {
+                    entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { detailVm.load(code, routeName) }
                 }
                 SubjectDetailScreen(
                     title = code,
                     state = detailState,
-                    onRetry = { detailVm.load(code) },
+                    onRetry = { detailVm.load(code, routeName) },
                     onOpenUrl = { url -> openExternal(context, url) },
                 )
             }

@@ -7,6 +7,7 @@ data class ProfessionHomeworkDto(
     val has: Boolean = false,
     val homeworkDeadline: String? = null,
     val homeWorkUrl: String? = null,
+    val url: String? = null,
     val isHomeworkCompleted: Boolean = false,
     val status: String? = null,
     val isDebt: Boolean = false,
@@ -16,6 +17,7 @@ data class ProfessionHomeworkDto(
 data class ProfessionLessonDto(
     val id: Long = 0L,
     val streamLessonTitle: String = "",
+    val title: String? = null,
     val streamLessonLink: String? = null,
     val launchUrl: String? = null,
     val startAt: String = "",
@@ -54,4 +56,10 @@ data class ProfessionDetailDto(
     val programId: Long = 0L,
     val programTitle: String = "",
     val modules: List<ProfessionModuleDto> = emptyList(),
+)
+
+@Serializable
+data class PythonDetailDto(
+    val scheduleData: ProfessionDetailDto? = null,
+    val trainerExternalId: String? = null,
 )

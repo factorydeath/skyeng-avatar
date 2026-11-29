@@ -3,7 +3,16 @@ package ru.skypro.avatar.student.core.network.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class DebtOpenTargetDto(val type: String = "", val url: String = "")
+data class DebtOpenTargetDto(
+    val type: String = "",
+    val url: String = "",
+    val testId: String? = null,
+    val taskId: String? = null,
+    val streamTaskId: Long? = null,
+    val studentScheduleId: Long? = null,
+    val subjectCode: String? = null,
+    val routeName: String? = null,
+)
 
 @Serializable
 data class BrsTotalDto(
@@ -89,4 +98,5 @@ data class PersonalRouteDto(
 @Serializable
 data class HelpfulLinksDto(
     val personalRoute: PersonalRouteDto? = null,
+    val links: List<PersonalRouteDto> = emptyList(),
 )

@@ -12,6 +12,7 @@ import kotlinx.coroutines.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
+import ru.skypro.avatar.student.core.network.ApiEndpoints
 import ru.skypro.avatar.student.core.network.ApiException
 import ru.skypro.avatar.student.core.session.notifySessionExpired
 
@@ -134,7 +135,7 @@ class AiHelperRepository(private val client: HttpClient) {
     }
 
     private companion object {
-        const val WS_URL = "wss://edu-avatar-speech-recognition-proxy.skyeng.ru/ws/math-helper"
+        const val WS_URL = ApiEndpoints.AI_HELPER_WS
         const val INIT_TIMEOUT_MS = 30_000L
         const val TEXT_TIMEOUT_MS = 68_000L
     }

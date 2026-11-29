@@ -21,12 +21,12 @@ class SubjectDetailViewModel(private val repo: SubjectsRepository) : ViewModel()
     val detail: StateFlow<UiState<List<DetailSection>>> = _detail
     private var loading: Job? = null
 
-    fun load(subjectEnum: String) {
-        AppLog.d(AppLog.SUBJECTS, "vm detail $subjectEnum")
+    fun load(subjectEnum: String, routeName: String? = null) {
+        AppLog.d(AppLog.SUBJECTS, "vm detail $subjectEnum route=$routeName")
         _detail.value = UiState.Loading
         loading?.cancel()
         loading = viewModelScope.launch {
-            repo.detailSections(subjectEnum)
+            repo.detailSections(subjectEnum, routeName)
                 .map { UiState.Content(it) as UiState<List<DetailSection>> }
                 .catch { e ->
                     currentCoroutineContext().ensureActive()

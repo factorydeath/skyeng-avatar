@@ -9,4 +9,5 @@ fun SubjectDto.toDomain(): Subject = Subject(
     lessonsTotal = lessonProgress?.total,
     debts = debts?.count,
     blocked = isBlocked,
+    routeName = routeName,
 )

@@ -7,6 +7,7 @@ data class Subject(
     val lessonsTotal: Int?,
     val debts: Int?,
     val blocked: Boolean,
+    val routeName: String = "",
 )
 
 data class DetailItem(

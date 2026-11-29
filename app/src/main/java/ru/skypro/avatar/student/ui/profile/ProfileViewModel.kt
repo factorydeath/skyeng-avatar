@@ -13,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import ru.skypro.avatar.student.core.logging.AppLog
 import ru.skypro.avatar.student.core.network.dto.AcademicSummaryDto
 import ru.skypro.avatar.student.core.network.dto.HelpfulLinksDto
+import ru.skypro.avatar.student.core.network.dto.PersonalRouteDto
 import ru.skypro.avatar.student.core.network.dto.QuestionnaireDto
 import ru.skypro.avatar.student.data.day.KtorDayExtrasRepository
 import ru.skypro.avatar.student.data.profile.KtorProfileRepository
@@ -33,6 +34,7 @@ data class ProfileContent(
     val format: String? = null,
     val personalRouteUrl: String? = null,
     val personalRouteTitle: String? = null,
+    val links: List<PersonalRouteDto> = emptyList(),
     val summaryError: String? = null,
     val questionnaireError: String? = null,
     val linksError: String? = null,
@@ -103,7 +105,9 @@ internal fun profileState(
         return UiState.Error("Не удалось загрузить профиль${httpCode(summary.exceptionOrNull()!!)}")
     }
     val q = questionnaire.getOrNull()?.data
-    val l = links.getOrNull()?.personalRoute
+    val linksDto = links.getOrNull()
+    val l = linksDto?.personalRoute
+    val extraLinks = linksDto?.links.orEmpty().filter { it.url.isNotBlank() && it.url != l?.url }
     return UiState.Content(
         ProfileContent(
             summary = summary.getOrNull(),
@@ -113,6 +117,7 @@ internal fun profileState(
             format = q?.format,
             personalRouteUrl = l?.url,
             personalRouteTitle = l?.title?.takeIf { it.isNotBlank() },
+            links = extraLinks,
             summaryError = summary.exceptionOrNull()?.let { "Сводка недоступна${httpCode(it)}" },
             questionnaireError = questionnaire.exceptionOrNull()?.let { "Интересы недоступны${httpCode(it)}" },
             linksError = links.exceptionOrNull()?.let { "Полезные ссылки недоступны${httpCode(it)}" },

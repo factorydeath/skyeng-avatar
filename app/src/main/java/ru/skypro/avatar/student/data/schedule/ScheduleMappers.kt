@@ -7,6 +7,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import ru.skypro.avatar.student.core.network.ApiException
 import ru.skypro.avatar.student.core.network.dto.DayScheduleDto
+import ru.skypro.avatar.student.core.network.dto.SlotActionDto
 import ru.skypro.avatar.student.core.network.dto.SlotDto
 import ru.skypro.avatar.student.core.network.dto.WeekScheduleDto
 import ru.skypro.avatar.student.domain.schedule.DaySchedule
@@ -20,8 +21,8 @@ fun SlotDto.toDomain(timeZone: String = ""): Slot {
     val actions = mutableListOf<SlotAction>()
     ctx?.actions?.forEach { a ->
         if (!a.locked) {
-            firstNonBlank(a.openTarget?.url, a.url)?.let {
-                val testId = if (a.kind == "test-prep") TEST_ID.find(it)?.value else null
+            resolveActionUrl(a)?.let {
+                val testId = if (a.kind == "test-prep" || it.contains("/student/test-preparation/")) TEST_ID.find(it)?.value else null
                 actions += SlotAction(a.title, it, a.kind.startsWith("debt"), testId)
             }
         }
@@ -34,6 +35,13 @@ fun SlotDto.toDomain(timeZone: String = ""): Slot {
     }
     ctx?.test?.joinUrl?.takeIf { it.isNotBlank() }?.let {
         actions += SlotAction("Пройти тест", it)
+    } ?: ctx?.test?.resultsUrl?.takeIf { it.isNotBlank() }?.let {
+        actions += SlotAction("Результаты", it)
+    }
+    if (actions.isEmpty()) {
+        bindings.firstOrNull { it.source == "url" && !it.url.isNullOrBlank() }?.url?.trim()?.let {
+            actions += SlotAction("Открыть", it)
+        }
     }
     val (status, text) = when (ctx?.state) {
         "all-done" -> SlotStatus.DONE to "Пройдено"
@@ -58,6 +66,16 @@ fun SlotDto.toDomain(timeZone: String = ""): Slot {
 }
 
 private val TEST_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+private fun resolveActionUrl(a: SlotActionDto): String? {
+    firstNonBlank(a.openTarget?.url, a.url)?.let { return it }
+    val target = a.openTarget ?: return null
+    return when (target.type) {
+        "code-test" -> target.testId?.takeIf { it.isNotBlank() }?.let { "https://avatar.skyeng.ru/code/test/$it" }
+        "code-task" -> target.taskId?.takeIf { it.isNotBlank() }?.let { "https://avatar.skyeng.ru/code/task/$it" }
+        else -> null
+    }
+}
 
 /** Первое непустое значение из уже поддерживаемых полей; схемы и адреса здесь не расширяются. */
 internal fun firstNonBlank(vararg values: String?): String? = values.firstOrNull { !it.isNullOrBlank() }?.trim()
