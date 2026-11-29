@@ -41,7 +41,7 @@ class DataCorrectnessTest {
     @Test fun absentAndUnavailableBrsAreNotZeroScores() {
         assertNull(ApiJson.decodeFromString<BrsResponseDto>("""{"availability":"unavailable","rating":null}""").toBrsSummary())
         assertNull(BrsResponseDto().toBrsSummary())
-        val rating = BrsRatingDto(currentTotal = BrsTotalDto(), disciplinary_points = BrsDisciplinaryDto())
+        val rating = BrsRatingDto(currentTotal = BrsTotalDto(earned = 0.0, available = 0.0), disciplinary_points = BrsDisciplinaryDto())
         assertNull(BrsResponseDto(rating, "unavailable").toBrsSummary())
         assertNotNull(BrsResponseDto(rating, "available").toBrsSummary())
         assertTrue(runCatching { BrsResponseDto(BrsRatingDto()).toBrsSummary() }.isFailure)
@@ -56,10 +56,10 @@ class DataCorrectnessTest {
             "available",
         )
         val summary = dto.toBrsSummary()!!
-        assertEquals(377.99, summary.totalAvailable, 0.0)
-        assertEquals(73.0, summary.totalEarned / summary.totalAvailable * 100, 0.6)
+        assertEquals(377.99, summary.totalAvailable!!, 0.0)
+        assertEquals(73.0, summary.totalEarned / summary.totalAvailable!! * 100, 0.6)
         assertEquals("276,2", formatScore(summary.totalEarned))
-        assertEquals("378,0", formatScore(summary.totalAvailable))
+        assertEquals("378,0", formatScore(summary.totalAvailable!!))
     }
 
     @Test fun chartTracksAvailableAndEarnedOnSameScale() {

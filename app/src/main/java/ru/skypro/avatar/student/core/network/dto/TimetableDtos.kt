@@ -64,7 +64,8 @@ data class SlotDto(
 @Serializable
 data class DayDto(
     val date: String = "",
-    val slots: List<SlotDto> = emptyList(),
+    /** null — поле отсутствует или null: данные дня неизвестны (это не «занятий нет»). */
+    val slots: List<SlotDto>? = null,
 )
 
 @Serializable
@@ -72,7 +73,8 @@ data class WeekScheduleDto(
     val timezone: String = "",
     val period: PeriodDto? = null,
     val lunch: LunchDto? = null,
-    val days: List<DayDto> = emptyList(),
+    /** null — поле отсутствует или null: неделя не получена (в отличие от валидного []). */
+    val days: List<DayDto>? = null,
 )
 
 @Serializable
@@ -82,5 +84,6 @@ data class DayScheduleDto(
     val timezone: String = "",
     val period: PeriodDto? = null,
     val lunch: LunchDto? = null,
-    val slots: List<SlotDto> = emptyList(),
+    /** null — поле отсутствует или null: день не получен (в отличие от валидного []). */
+    val slots: List<SlotDto>? = null,
 )

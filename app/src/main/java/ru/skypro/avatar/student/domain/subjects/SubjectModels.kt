@@ -2,9 +2,10 @@ package ru.skypro.avatar.student.domain.subjects
 
 data class Subject(
     val code: String,
-    val lessonsDone: Int,
-    val lessonsTotal: Int,
-    val debts: Int,
+    /** null — значение не пришло; отличается от действительного 0. */
+    val lessonsDone: Int?,
+    val lessonsTotal: Int?,
+    val debts: Int?,
     val blocked: Boolean,
 )
 

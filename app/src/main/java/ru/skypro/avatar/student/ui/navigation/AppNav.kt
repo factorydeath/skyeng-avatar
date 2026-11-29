@@ -151,15 +151,11 @@ fun AppNav(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(client, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            var lastDay = client.studyClock().today()
+            // Дата сравнивается с днём последней загрузки «Моего дня», а не с моментом возврата
+            // из фона: иначе полночь, пройденная в фоне, оставляла бы вчерашние данные.
             while (isActive) {
+                if (myDayVm.refreshIfDayChanged()) scheduleVm.loadCurrentWeek()
                 delay(30_000)
-                val today = client.studyClock().today()
-                if (today != lastDay) {
-                    lastDay = today
-                    scheduleVm.loadCurrentWeek()
-                    myDayVm.load()
-                }
             }
         }
     }

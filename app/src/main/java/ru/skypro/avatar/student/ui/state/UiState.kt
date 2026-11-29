@@ -5,7 +5,11 @@ import ru.skypro.avatar.student.core.network.toApiException
 
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
-    data class Content<T>(val data: T) : UiState<T>
+    /**
+     * [refreshError] != null: обновление не удалось, на экране остались последние полученные данные
+     * того же периода; экран обязан показать, что они могли устареть.
+     */
+    data class Content<T>(val data: T, val refreshError: String? = null) : UiState<T>
     data class Error(val message: String) : UiState<Nothing>
 }
 

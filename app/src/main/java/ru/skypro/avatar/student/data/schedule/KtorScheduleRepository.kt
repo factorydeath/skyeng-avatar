@@ -25,9 +25,10 @@ class KtorScheduleRepository(private val client: HttpClient) : ScheduleRepositor
                     parameter("end", endIsoDate)
                 }.decodeOrThrow(AppLog.SCHEDULE, "week")
             }
-            AppLog.i(AppLog.SCHEDULE, "week ok days=${dto.days.size}")
+            AppLog.i(AppLog.SCHEDULE, "week ok days=${dto.days?.size}")
+            val week = dto.toDomain()
             client.studyClock().accept(dto.timezone)
-            emit(dto.toDomain())
+            emit(week)
         } catch (e: Exception) {
             AppLog.e(AppLog.SCHEDULE, "week failed", e)
             throw e
@@ -42,9 +43,10 @@ class KtorScheduleRepository(private val client: HttpClient) : ScheduleRepositor
                     parameter("date", dateIso)
                 }.decodeOrThrow(AppLog.SCHEDULE, "day")
             }
-            AppLog.i(AppLog.SCHEDULE, "day ok slots=${dto.slots.size}")
+            AppLog.i(AppLog.SCHEDULE, "day ok slots=${dto.slots?.size}")
+            val day = dto.toDomainFor(dateIso)
             client.studyClock().accept(dto.timezone)
-            emit(dto.toDomain())
+            emit(day)
         } catch (e: Exception) {
             AppLog.e(AppLog.SCHEDULE, "day failed", e)
             throw e

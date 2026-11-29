@@ -20,7 +20,8 @@ data class ProfessionLessonDto(
     val launchUrl: String? = null,
     val startAt: String = "",
     val deadline: String? = null,
-    val completeness: Int = 0,
+    /** null — прогресс урока не пришёл: не показывать «0%». */
+    val completeness: Int? = null,
     val score: Int? = null,
     val lessonType: String = "",
     val homework: ProfessionHomeworkDto? = null,

@@ -96,12 +96,12 @@ private fun BrsSummaryCard(data: BrsSummary) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Мои баллы", style = MaterialTheme.typography.titleMedium)
             Text(
-                "${formatScore(data.totalEarned)} / ${formatScore(data.totalAvailable)}",
+                "${formatScore(data.totalEarned)} / ${data.totalAvailable?.let(::formatScore) ?: "—"}",
                 style = MaterialTheme.typography.headlineMedium,
             )
-            val pct = data.percent.coerceIn(0, 100)
+            val pct = data.percent?.coerceIn(0, 100)
             val progress by animateFloatAsState(
-                targetValue = pct / 100f,
+                targetValue = (pct ?: 0) / 100f,
                 animationSpec = tween(600),
                 label = "brsTotalProgress",
             )
@@ -109,7 +109,7 @@ private fun BrsSummaryCard(data: BrsSummary) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val density = LocalDensity.current
                     Text(
-                        "$pct%",
+                        pct?.let { "$it%" } ?: "—",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.offset {
@@ -122,10 +122,12 @@ private fun BrsSummaryCard(data: BrsSummary) {
                         },
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
-                )
+                if (pct != null) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
+                    )
+                }
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BrsStatColumn("Академические", "${formatScore(data.academicEarned)} / ${formatPlanned(data.academicPlanned)}")

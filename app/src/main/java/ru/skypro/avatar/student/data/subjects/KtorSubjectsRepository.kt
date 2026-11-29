@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.flow
 import ru.skypro.avatar.student.core.logging.AppLog
 import ru.skypro.avatar.student.core.network.ApiEndpoints
 import ru.skypro.avatar.student.core.network.getDecoded
+import ru.skypro.avatar.student.core.network.ApiException
+import ru.skypro.avatar.student.data.schedule.firstNonBlank
 import ru.skypro.avatar.student.core.time.studyClock
 import ru.skypro.avatar.student.core.network.dto.EnglishDto
 import ru.skypro.avatar.student.core.network.dto.MathDetailDto
@@ -22,8 +24,9 @@ class KtorSubjectsRepository(private val client: HttpClient) : SubjectsRepositor
         AppLog.d(AppLog.SUBJECTS, "subjects start")
         try {
             val dto: SubjectsResponseDto = client.getDecoded(ApiEndpoints.SUBJECTS, AppLog.SUBJECTS, "subjects")
-            AppLog.i(AppLog.SUBJECTS, "subjects ok n=${dto.subjects.size}")
-            emit(dto.subjects.map { it.toDomain() })
+            val list = dto.subjects ?: throw ApiException.Parse(IllegalArgumentException("subjects missing"))
+            AppLog.i(AppLog.SUBJECTS, "subjects ok n=${list.size}")
+            emit(list.map { it.toDomain() })
         } catch (e: Exception) {
             AppLog.e(AppLog.SUBJECTS, "subjects failed", e)
             throw e
@@ -42,12 +45,12 @@ class KtorSubjectsRepository(private val client: HttpClient) : SubjectsRepositor
                         DetailSection(
                             m.moduleTitle,
                             m.lives.map {
-                                DetailItem(it.title, "", it.trackingJoinUrl ?: it.joinUrl ?: "")
+                                DetailItem(it.title, "", firstNonBlank(it.trackingJoinUrl, it.joinUrl) ?: "")
                             } + m.lessons.map {
                                 DetailItem(
                                     it.streamLessonTitle,
-                                    "${it.completeness}%${if (it.homework?.isDebt == true) " · долг" else ""}",
-                                    it.streamLessonLink ?: it.launchUrl ?: it.homework?.homeWorkUrl ?: "",
+                                    listOfNotNull(it.completeness?.let { c -> "$c%" }, "долг".takeIf { _ -> it.homework?.isDebt == true }).joinToString(" · "),
+                                    firstNonBlank(it.streamLessonLink, it.launchUrl, it.homework?.homeWorkUrl) ?: "",
                                     it.homework?.isDebt == true,
                                 )
                             },
@@ -66,7 +69,7 @@ class KtorSubjectsRepository(private val client: HttpClient) : SubjectsRepositor
                                 DetailItem(
                                     it.title,
                                     lessonStatus(it.status, it.score),
-                                    it.taskUrl ?: it.recordUrl ?: "",
+                                    firstNonBlank(it.taskUrl, it.recordUrl) ?: "",
                                     isLessonDebt(it.type, it.title, it.status, it.passed, it.completedAt, it.attended, it.watchedRecordCredited, it.deadlineAt, now),
                                 )
                             },
@@ -83,7 +86,7 @@ class KtorSubjectsRepository(private val client: HttpClient) : SubjectsRepositor
                                 DetailItem(
                                     it.title,
                                     lessonStatus(it.status, it.score),
-                                    it.taskUrl ?: it.recordUrl ?: "",
+                                    firstNonBlank(it.taskUrl, it.recordUrl) ?: "",
                                     isLessonDebt(it.type, it.title, it.status, it.passed, it.completedAt, it.attended, it.watchedRecordCredited, it.deadlineAt, now),
                                 )
                             },
@@ -95,7 +98,7 @@ class KtorSubjectsRepository(private val client: HttpClient) : SubjectsRepositor
                     val webs = DetailSection(
                         "Вебинары",
                         dto.webinars.map {
-                            DetailItem(it.title, "", it.taskUrl ?: it.recordUrl ?: "")
+                            DetailItem(it.title, "", firstNonBlank(it.taskUrl, it.recordUrl) ?: "")
                         },
                     )
                     val days = dto.eventDays.filter { it.events.isNotEmpty() }.map { d ->

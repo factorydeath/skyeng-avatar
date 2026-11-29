@@ -14,7 +14,8 @@ data class StudentDocumentDto(
 @Serializable
 data class DocumentsResponseDto(
     val types: List<String> = emptyList(),
-    val documents: List<StudentDocumentDto> = emptyList(),
+    /** null — поле отсутствует/null: список не получен (в отличие от валидного []). */
+    val documents: List<StudentDocumentDto>? = null,
     val availableTypes: List<String> = emptyList(),
 )
 
